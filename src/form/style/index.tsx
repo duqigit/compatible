@@ -155,34 +155,35 @@ const genFormStyle = (token: MergedToken): CSSInterpolation => {
 
 export default function useStyle(
   prefixCls: string,
-): [(node: React.ReactNode) => React.ReactElement, string] {
+): [(node: React.ReactElement) => React.ReactElement, string] {
   const { theme, token, hashId } = antdTheme.useToken();
   const { iconPrefixCls, getPrefixCls } = React.useContext(ConfigProvider.ConfigContext);
   const rootPrefixCls = getPrefixCls();
+  const wrapSSR = useStyleRegister(
+    {
+      theme: theme as any,
+      token,
+      hashId,
+      path: ['compatible', 'Form', prefixCls, iconPrefixCls],
+    },
+    () => {
+      const mergedToken = {
+        componentCls: `.${prefixCls}`,
+        antCls: `.${rootPrefixCls}`,
+        iconCls: `.${iconPrefixCls}`,
+        formExplainPrecision: 1,
+        ...token,
+      };
+      return [
+        genFormStyle(mergedToken),
+        genFormLayoutStyle(mergedToken),
+        genFeedbackStyle(mergedToken),
+      ];
+    },
+  );
 
   return [
-    useStyleRegister(
-      {
-        theme: theme as any,
-        token,
-        hashId,
-        path: ['compatible', 'Form', prefixCls, iconPrefixCls],
-      },
-      () => {
-        const mergedToken = {
-          componentCls: `.${prefixCls}`,
-          antCls: `.${rootPrefixCls}`,
-          iconCls: `.${iconPrefixCls}`,
-          formExplainPrecision: 1,
-          ...token,
-        };
-        return [
-          genFormStyle(mergedToken),
-          genFormLayoutStyle(mergedToken),
-          genFeedbackStyle(mergedToken),
-        ];
-      },
-    ),
+    typeof wrapSSR === 'function' ? wrapSSR : (node: React.ReactElement) => node,
     hashId,
   ];
 }

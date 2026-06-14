@@ -128,21 +128,22 @@ const genSharedButtonStyle = (token: MergedToken): CSSInterpolation => {
 
 export default function useStyle(
   prefixCls: string,
-): [(node: React.ReactNode) => React.ReactElement, string] {
+): [(node: React.ReactElement) => React.ReactElement, string] {
   const { theme, token, hashId } = antdTheme.useToken();
   const { iconPrefixCls } = React.useContext(ConfigProvider.ConfigContext);
+  const wrapSSR = useStyleRegister(
+    { theme, token, hashId, path: ['compatible', 'Comment', prefixCls, iconPrefixCls] },
+    () => {
+      const mergedToken = {
+        componentCls: `.${prefixCls}`,
+        ...token,
+      };
+      return [genSharedButtonStyle(mergedToken)];
+    },
+  );
 
   return [
-    useStyleRegister(
-      { theme, token, hashId, path: ['compatible', 'Comment', prefixCls, iconPrefixCls] },
-      () => {
-        const mergedToken = {
-          componentCls: `.${prefixCls}`,
-          ...token,
-        };
-        return [genSharedButtonStyle(mergedToken)];
-      },
-    ),
+    typeof wrapSSR === 'function' ? wrapSSR : (node: React.ReactElement) => node,
     hashId,
   ];
 }
